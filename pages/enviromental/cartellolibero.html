@@ -1,0 +1,403 @@
+<!DOCTYPE html>
+<html lang="it" class="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Generatore Cartelli — Environmental Office</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap');
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: #0b0f17;
+      color: #f8fafc;
+    }
+
+    /* Foglio A4 Orizzontale a schermo */
+    .a4-sheet {
+      width: 297mm;
+      height: 210mm;
+      background: #ffffff;
+      color: #000000;
+      box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.7);
+      position: relative;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 12mm 16mm;
+      box-sizing: border-box;
+    }
+
+    /* Adattamento anteprima su schermi più piccoli */
+    @media screen and (max-width: 1200px) {
+      .preview-wrapper {
+        overflow-x: auto;
+        padding-bottom: 1rem;
+      }
+    }
+
+    /* Regole di stampa A4 Landscape */
+    @media print {
+      @page {
+        size: A4 landscape;
+        margin: 0;
+      }
+      body {
+        background: #ffffff !important;
+        margin: 0 !important;
+        padding: 0 !important;
+      }
+      .no-print {
+        display: none !important;
+      }
+      .print-container {
+        padding: 0 !important;
+        margin: 0 !important;
+        display: block !important;
+      }
+      .a4-sheet {
+        width: 297mm !important;
+        height: 210mm !important;
+        box-shadow: none !important;
+        border: none !important;
+        margin: 0 !important;
+        page-break-after: avoid;
+      }
+      /* Nasconde i segnaposto dei loghi se non è stata caricata alcuna immagine */
+      .logo-placeholder-empty {
+        visibility: hidden !important;
+      }
+      .logo-slot {
+        border: none !important;
+        background: transparent !important;
+      }
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- HEADER (Nascosto in stampa) -->
+  <header class="no-print w-full bg-slate-900/95 border-b border-slate-800 sticky top-0 z-50 px-4 sm:px-8 py-3 shadow-lg">
+    <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-4">
+      <div class="flex items-center gap-3">
+        <button onclick="history.back()" class="flex items-center gap-2 px-3 py-2 bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-300 hover:text-white rounded-xl text-xs font-bold transition cursor-pointer">
+          <i class="fa-solid fa-arrow-left text-cyan-400"></i>
+          <span>Indietro</span>
+        </button>
+        <div class="w-10 h-10 rounded-xl bg-cyan-500/10 border border-cyan-400/60 flex items-center justify-center text-cyan-400">
+          <i class="fa-solid fa-sign-hanging text-lg"></i>
+        </div>
+        <div>
+          <h1 class="font-black text-sm sm:text-base text-white uppercase tracking-wide leading-none">Generatore Cartelli di Cantiere</h1>
+          <p class="text-[11px] text-cyan-400 font-semibold mt-1">Modelli Precompilati & Testo Libero (Formato A4 Orizzontale)</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-3">
+        <button onclick="window.print()" class="bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-black px-5 py-2.5 rounded-xl text-xs uppercase tracking-wider flex items-center gap-2 shadow-lg transition cursor-pointer">
+          <i class="fa-solid fa-print text-sm"></i> Stampa / Salva PDF (A4)
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- CONTENUTO PRINCIPALE -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 py-6 space-y-6 print-container">
+
+    <!-- PANNELLO CONTROLLI (Nascosto in stampa) -->
+    <section class="no-print bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-xl space-y-5">
+      
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-4 items-end">
+        <!-- Selettore Modello Precompilato -->
+        <div class="lg:col-span-2">
+          <label class="block text-[11px] font-black uppercase tracking-wider text-cyan-400 mb-1.5">
+            <i class="fa-solid fa-list-check mr-1"></i> Scegli Modello Precompilato o Testo Libero
+          </label>
+          <select id="select-template" onchange="applicaTemplate()" class="w-full bg-slate-950 border border-slate-700 focus:border-cyan-400 rounded-xl px-4 py-2.5 text-sm font-bold text-white outline-none cursor-pointer">
+            <option value="attesa_caratterizzazione">1. Materiale in Attesa di Caratterizzazione (Standard)</option>
+            <option value="vasca_betoniere">2. Vasca Lavaggio Canala Betoniere (con Divieti e WBS)</option>
+            <option value="testo_libero">3. Cartello a Testo Libero (Personalizzato)</option>
+          </select>
+        </div>
+
+        <!-- Controllo Dimensione Testo Principale -->
+        <div>
+          <label class="block text-[11px] font-black uppercase tracking-wider text-slate-400 mb-1.5 flex justify-between">
+            <span>Dimensione Titolo Principale</span>
+            <span id="label-font-size" class="text-cyan-400">68 px</span>
+          </label>
+          <input type="range" id="input-font-size" min="32" max="110" value="68" oninput="aggiornaAnteprima()" class="w-full accent-cyan-400 cursor-pointer">
+        </div>
+      </div>
+
+      <!-- CAMPI DI MODIFICA TESTI -->
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4 pt-2 border-t border-slate-800">
+        
+        <div class="space-y-3">
+          <div>
+            <label class="block text-[10px] font-bold uppercase text-slate-400 mb-1">Intestazione Superiore (es. WBS / Codice Area — opzionale)</label>
+            <input type="text" id="input-top-text" oninput="aggiornaAnteprima()" placeholder="Es. WBS: TR14" class="w-full bg-slate-950 border border-slate-700 focus:border-cyan-400 rounded-xl px-3.5 py-2 text-xs text-white outline-none">
+          </div>
+
+          <div>
+            <label class="block text-[10px] font-bold uppercase text-slate-400 mb-1">Testo Principale del Cartello (puoi andare a capo)</label>
+            <textarea id="input-main-text" rows="3" oninput="aggiornaAnteprima()" placeholder="Scrivi qui il titolo principale del cartello..." class="w-full bg-slate-950 border border-slate-700 focus:border-cyan-400 rounded-xl px-3.5 py-2 text-xs text-white outline-none font-semibold"></textarea>
+          </div>
+        </div>
+
+        <div class="space-y-3">
+          <div>
+            <label class="block text-[10px] font-bold uppercase text-slate-400 mb-1">Titolo Avvertenza / Riquadro Inferiore (opzionale)</label>
+            <input type="text" id="input-warning-title" oninput="aggiornaAnteprima()" placeholder="Es. AREA RISERVATA – USO AUTORIZZATO" class="w-full bg-slate-950 border border-slate-700 focus:border-cyan-400 rounded-xl px-3.5 py-2 text-xs text-white outline-none">
+          </div>
+
+          <div>
+            <label class="block text-[10px] font-bold uppercase text-slate-400 mb-1">Prescrizioni / Divieti / Note Aggiuntive (una riga per punto, opzionale)</label>
+            <textarea id="input-bullet-list" rows="3" oninput="aggiornaAnteprima()" placeholder="Inserisci eventuali prescrizioni o divieti (usa **testo** per il grassetto)..." class="w-full bg-slate-950 border border-slate-700 focus:border-cyan-400 rounded-xl px-3.5 py-2 text-xs text-white outline-none"></textarea>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- Barra gestione loghi -->
+      <div class="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-slate-800 text-[11px] text-slate-400">
+        <div class="flex items-center gap-2">
+          <i class="fa-solid fa-circle-info text-cyan-400"></i>
+          <span>Clicca sui due riquadri in alto nel foglio bianco per caricare i loghi della tua ditta (restano salvati nel browser).</span>
+        </div>
+        <div class="flex items-center gap-2">
+          <button onclick="rimuoviLogo('left')" class="px-2.5 py-1 bg-slate-800 hover:bg-rose-950 hover:text-rose-300 border border-slate-700 rounded-lg transition cursor-pointer">
+            <i class="fa-solid fa-trash-can mr-1"></i> Svuota Logo SX
+          </button>
+          <button onclick="rimuoviLogo('right')" class="px-2.5 py-1 bg-slate-800 hover:bg-rose-950 hover:text-rose-300 border border-slate-700 rounded-lg transition cursor-pointer">
+            <i class="fa-solid fa-trash-can mr-1"></i> Svuota Logo DX
+          </button>
+        </div>
+      </div>
+
+    </section>
+
+    <!-- ANTEPRIMA FOGLIO A4 ORIZZONTALE -->
+    <div class="preview-wrapper flex justify-center">
+      <div id="foglio-cartello" class="a4-sheet">
+        
+        <!-- RIGA SUPERIORE: DUE RIQUADRI LOGHI LIBERI -->
+        <div class="w-full flex items-start justify-between gap-8" style="min-height: 28mm;">
+          
+          <!-- LOGO SINISTRO -->
+          <div onclick="document.getElementById('file-logo-left').click()" class="logo-slot w-64 h-24 border-2 border-dashed border-slate-300 hover:border-cyan-500 bg-slate-50/70 rounded-xl flex items-center justify-center cursor-pointer transition relative group overflow-hidden" title="Clicca per caricare il logo di sinistra">
+            <input type="file" id="file-logo-left" accept="image/*" class="hidden" onchange="caricaLogo(event, 'left')">
+            <img id="img-logo-left" src="" alt="Logo Sinistra" class="hidden max-h-full max-w-full object-contain p-1">
+            <div id="placeholder-logo-left" class="logo-placeholder-empty text-center text-slate-400 group-hover:text-cyan-600 p-2">
+              <i class="fa-solid fa-image text-xl mb-1 block"></i>
+              <span class="text-[11px] font-bold uppercase tracking-wider block">Carica Logo Ditta 1</span>
+              <span class="text-[9px] block">(Clicca qui)</span>
+            </div>
+          </div>
+
+          <!-- LOGO DESTRO -->
+          <div onclick="document.getElementById('file-logo-right').click()" class="logo-slot w-64 h-24 border-2 border-dashed border-slate-300 hover:border-cyan-500 bg-slate-50/70 rounded-xl flex items-center justify-center cursor-pointer transition relative group overflow-hidden" title="Clicca per caricare il logo di destra">
+            <input type="file" id="file-logo-right" accept="image/*" class="hidden" onchange="caricaLogo(event, 'right')">
+            <img id="img-logo-right" src="" alt="Logo Destra" class="hidden max-h-full max-w-full object-contain p-1">
+            <div id="placeholder-logo-right" class="logo-placeholder-empty text-center text-slate-400 group-hover:text-cyan-600 p-2">
+              <i class="fa-solid fa-image text-xl mb-1 block"></i>
+              <span class="text-[11px] font-bold uppercase tracking-wider block">Carica Logo Ditta 2</span>
+              <span class="text-[9px] block">(Clicca qui)</span>
+            </div>
+          </div>
+
+        </div>
+
+        <!-- CORPO CENTRALE DEL CARTELLO -->
+        <div id="cartello-body" class="flex-1 flex flex-col justify-center items-center text-center px-4 my-auto">
+          
+          <!-- Intestazione WBS / Codice -->
+          <div id="render-top-text" class="text-3xl font-medium tracking-wide text-black mb-3 hidden"></div>
+
+          <!-- Titolo Principale -->
+          <div id="render-main-text" class="font-normal text-black leading-tight tracking-tight whitespace-pre-line"></div>
+
+        </div>
+
+        <!-- SEZIONE INFERIORE AVVERTENZE / DIVIETI (Visibile solo se compilata) -->
+        <div id="render-bottom-section" class="w-full text-left px-4 pb-2 hidden">
+          <div id="render-warning-header" class="flex items-center gap-3 text-2xl font-extrabold text-black mb-2 hidden">
+            <span class="text-3xl">⚠️</span>
+            <span id="render-warning-title-text"></span>
+          </div>
+
+          <div id="render-vietato-block" class="hidden">
+            <div class="flex items-center gap-3 text-2xl font-extrabold text-black mb-2">
+              <span class="text-3xl">🚫</span>
+              <span>È VIETATO:</span>
+            </div>
+            <ul id="render-bullet-ul" class="list-disc pl-10 space-y-1.5 text-xl text-black leading-snug"></ul>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+  </main>
+
+  <script>
+    const templates = {
+      attesa_caratterizzazione: {
+        topText: "",
+        mainText: "«MATERIALE IN ATTESA DI\nCARATTERIZZAZIONE»",
+        fontSize: 64,
+        warningTitle: "",
+        bullets: ""
+      },
+      vasca_betoniere: {
+        topText: "WBS: TR14",
+        mainText: "VASCA LAVAGGIO CANALA\nBETONIERE",
+        fontSize: 68,
+        warningTitle: "AREA RISERVATA – USO AUTORIZZATO",
+        bullets: "Lavare betoniere, pompe o attrezzature **fuori da quest’area.**\n**Scaricare residui di calcestruzzo o acque di lavaggio** nel suolo\n**Introdurre qualsiasi materiale diverso da quello proveniente dal lavaggio delle betoniere e delle attrezzature di cantiere autorizzate.**"
+      },
+      testo_libero: {
+        topText: "",
+        mainText: "INSERISCI QUI IL TESTO\nDEL CARTELLO",
+        fontSize: 64,
+        warningTitle: "",
+        bullets: ""
+      }
+    };
+
+    document.addEventListener('DOMContentLoaded', () => {
+      ripristinaLoghiSalvati();
+      applicaTemplate();
+    });
+
+    function applicaTemplate() {
+      const key = document.getElementById('select-template').value;
+      const tpl = templates[key];
+      if (!tpl) return;
+
+      document.getElementById('input-top-text').value = tpl.topText;
+      document.getElementById('input-main-text').value = tpl.mainText;
+      document.getElementById('input-font-size').value = tpl.fontSize;
+      document.getElementById('input-warning-title').value = tpl.warningTitle;
+      document.getElementById('input-bullet-list').value = tpl.bullets;
+
+      aggiornaAnteprima();
+    }
+
+    function formattaGrassetto(testo) {
+      // Converte **testo** in <strong>testo</strong> in sicurezza
+      const escaped = testo
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;");
+      return escaped.replace(/\*\*(.*?)\*\*/g, '<strong class="font-extrabold">$1</strong>');
+    }
+
+    function aggiornaAnteprima() {
+      const topText = document.getElementById('input-top-text').value.trim();
+      const mainText = document.getElementById('input-main-text').value;
+      const fontSize = document.getElementById('input-font-size').value;
+      const warningTitle = document.getElementById('input-warning-title').value.trim();
+      const bulletsRaw = document.getElementById('input-bullet-list').value.trim();
+
+      document.getElementById('label-font-size').innerText = fontSize + " px";
+
+      // Top text
+      const elTop = document.getElementById('render-top-text');
+      if (topText) {
+        elTop.innerText = topText;
+        elTop.classList.remove('hidden');
+      } else {
+        elTop.classList.add('hidden');
+      }
+
+      // Main text
+      const elMain = document.getElementById('render-main-text');
+      elMain.innerText = mainText;
+      elMain.style.fontSize = fontSize + "px";
+
+      // Bottom section (Avvertenze & Divieti)
+      const elBottom = document.getElementById('render-bottom-section');
+      const elWarnHeader = document.getElementById('render-warning-header');
+      const elWarnText = document.getElementById('render-warning-title-text');
+      const elVietatoBlock = document.getElementById('render-vietato-block');
+      const elBulletUl = document.getElementById('render-bullet-ul');
+
+      const hasWarning = warningTitle.length > 0;
+      const hasBullets = bulletsRaw.length > 0;
+
+      if (!hasWarning && !hasBullets) {
+        elBottom.classList.add('hidden');
+      } else {
+        elBottom.classList.remove('hidden');
+
+        if (hasWarning) {
+          elWarnText.innerText = warningTitle;
+          elWarnHeader.classList.remove('hidden');
+        } else {
+          elWarnHeader.classList.add('hidden');
+        }
+
+        if (hasBullets) {
+          const lines = bulletsRaw.split('\n').filter(l => l.trim() !== '');
+          elBulletUl.innerHTML = lines.map(line => `<li>${formattaGrassetto(line.trim())}</li>`).join('');
+          elVietatoBlock.classList.remove('hidden');
+        } else {
+          elVietatoBlock.classList.add('hidden');
+        }
+      }
+    }
+
+    function caricaLogo(event, side) {
+      const file = event.target.files[0];
+      if (!file) return;
+
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        const dataUrl = e.target.result;
+        impostaLogoUI(side, dataUrl);
+        try {
+          localStorage.setItem('qhse_cartello_logo_' + side, dataUrl);
+        } catch (err) {
+          console.warn("Immagine troppo grande per il salvataggio automatico nel browser.");
+        }
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function impostaLogoUI(side, dataUrl) {
+      const img = document.getElementById('img-logo-' + side);
+      const placeholder = document.getElementById('placeholder-logo-' + side);
+      const slot = img.parentElement;
+
+      if (dataUrl) {
+        img.src = dataUrl;
+        img.classList.remove('hidden');
+        placeholder.classList.add('hidden');
+        slot.classList.remove('border-dashed', 'border-2', 'bg-slate-50/70');
+      } else {
+        img.src = '';
+        img.classList.add('hidden');
+        placeholder.classList.remove('hidden');
+        slot.classList.add('border-dashed', 'border-2', 'bg-slate-50/70');
+      }
+    }
+
+    function rimuoviLogo(side) {
+      localStorage.removeItem('qhse_cartello_logo_' + side);
+      document.getElementById('file-logo-' + side).value = '';
+      impostaLogoUI(side, null);
+    }
+
+    function ripristinaLoghiSalvati() {
+      const leftSaved = localStorage.getItem('qhse_cartello_logo_left');
+      const rightSaved = localStorage.getItem('qhse_cartello_logo_right');
+      if (leftSaved) impostaLogoUI('left', leftSaved);
+      if (rightSaved) impostaLogoUI('right', rightSaved);
+    }
+  </script>
+
+</body>
+</html>
