@@ -12,17 +12,18 @@
       font-family: 'Inter', sans-serif;
       background-color: #0b0f17;
       color: #f8fafc;
+      -webkit-print-color-adjust: exact;
+      print-color-adjust: exact;
     }
 
     /* Foglio A4 Orizzontale a schermo */
     .a4-sheet {
       width: 297mm;
-      height: 210mm;
+      min-height: 210mm;
       background: #ffffff;
       color: #000000;
       box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.7);
       position: relative;
-      overflow: hidden;
       display: flex;
       flex-direction: column;
       justify-content: space-between;
@@ -30,7 +31,6 @@
       box-sizing: border-box;
     }
 
-    /* Adattamento anteprima su schermi più piccoli */
     @media screen and (max-width: 1200px) {
       .preview-wrapper {
         overflow-x: auto;
@@ -42,30 +42,43 @@
     @media print {
       @page {
         size: A4 landscape;
-        margin: 0;
+        margin: 8mm;
       }
-      body {
+      html, body {
         background: #ffffff !important;
         margin: 0 !important;
         padding: 0 !important;
+        width: 100% !important;
+        height: auto !important;
+        overflow: visible !important;
       }
       .no-print {
         display: none !important;
       }
+      .preview-wrapper {
+        display: block !important;
+        overflow: visible !important;
+        padding: 0 !important;
+        margin: 0 !important;
+      }
       .print-container {
         padding: 0 !important;
         margin: 0 !important;
+        max-width: 100% !important;
         display: block !important;
       }
       .a4-sheet {
-        width: 297mm !important;
-        height: 210mm !important;
+        width: 100% !important;
+        min-height: 185mm !important;
+        height: auto !important;
         box-shadow: none !important;
         border: none !important;
         margin: 0 !important;
-        page-break-after: avoid;
+        padding: 4mm 8mm !important;
+        overflow: visible !important;
+        page-break-inside: avoid;
+        break-inside: avoid;
       }
-      /* Nasconde i segnaposto dei loghi se non è stata caricata alcuna immagine */
       .logo-placeholder-empty {
         visibility: hidden !important;
       }
@@ -110,7 +123,6 @@
     <section class="no-print bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-xl space-y-5">
       
       <div class="grid grid-cols-1 lg:grid-cols-3 gap-4 items-end">
-        <!-- Selettore Modello Precompilato -->
         <div class="lg:col-span-2">
           <label class="block text-[11px] font-black uppercase tracking-wider text-cyan-400 mb-1.5">
             <i class="fa-solid fa-list-check mr-1"></i> Scegli Modello Precompilato o Testo Libero
@@ -122,19 +134,16 @@
           </select>
         </div>
 
-        <!-- Controllo Dimensione Testo Principale -->
         <div>
           <label class="block text-[11px] font-black uppercase tracking-wider text-slate-400 mb-1.5 flex justify-between">
             <span>Dimensione Titolo Principale</span>
-            <span id="label-font-size" class="text-cyan-400">68 px</span>
+            <span id="label-font-size" class="text-cyan-400">44 px</span>
           </label>
-          <input type="range" id="input-font-size" min="32" max="110" value="68" oninput="aggiornaAnteprima()" class="w-full accent-cyan-400 cursor-pointer">
+          <input type="range" id="input-font-size" min="28" max="90" value="44" oninput="aggiornaAnteprima()" class="w-full accent-cyan-400 cursor-pointer">
         </div>
       </div>
 
-      <!-- CAMPI DI MODIFICA TESTI -->
       <div class="grid grid-cols-1 md:grid-cols-2 gap-4 pt-2 border-t border-slate-800">
-        
         <div class="space-y-3">
           <div>
             <label class="block text-[10px] font-bold uppercase text-slate-400 mb-1">Intestazione Superiore (es. WBS / Codice Area — opzionale)</label>
@@ -158,10 +167,8 @@
             <textarea id="input-bullet-list" rows="3" oninput="aggiornaAnteprima()" placeholder="Inserisci eventuali prescrizioni o divieti (usa **testo** per il grassetto)..." class="w-full bg-slate-950 border border-slate-700 focus:border-cyan-400 rounded-xl px-3.5 py-2 text-xs text-white outline-none"></textarea>
           </div>
         </div>
-
       </div>
 
-      <!-- Barra gestione loghi -->
       <div class="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-slate-800 text-[11px] text-slate-400">
         <div class="flex items-center gap-2">
           <i class="fa-solid fa-circle-info text-cyan-400"></i>
@@ -184,56 +191,47 @@
       <div id="foglio-cartello" class="a4-sheet">
         
         <!-- RIGA SUPERIORE: DUE RIQUADRI LOGHI LIBERI -->
-        <div class="w-full flex items-start justify-between gap-8" style="min-height: 28mm;">
+        <div class="w-full flex items-start justify-between gap-8" style="min-height: 24mm;">
           
-          <!-- LOGO SINISTRO -->
-          <div onclick="document.getElementById('file-logo-left').click()" class="logo-slot w-64 h-24 border-2 border-dashed border-slate-300 hover:border-cyan-500 bg-slate-50/70 rounded-xl flex items-center justify-center cursor-pointer transition relative group overflow-hidden" title="Clicca per caricare il logo di sinistra">
+          <div onclick="document.getElementById('file-logo-left').click()" class="logo-slot w-60 h-20 border-2 border-dashed border-slate-300 hover:border-cyan-500 bg-slate-50/70 rounded-xl flex items-center justify-center cursor-pointer transition relative group overflow-hidden" title="Clicca per caricare il logo di sinistra">
             <input type="file" id="file-logo-left" accept="image/*" class="hidden" onchange="caricaLogo(event, 'left')">
             <img id="img-logo-left" src="" alt="Logo Sinistra" class="hidden max-h-full max-w-full object-contain p-1">
             <div id="placeholder-logo-left" class="logo-placeholder-empty text-center text-slate-400 group-hover:text-cyan-600 p-2">
-              <i class="fa-solid fa-image text-xl mb-1 block"></i>
-              <span class="text-[11px] font-bold uppercase tracking-wider block">Carica Logo Ditta 1</span>
-              <span class="text-[9px] block">(Clicca qui)</span>
+              <i class="fa-solid fa-image text-lg mb-0.5 block"></i>
+              <span class="text-[10px] font-bold uppercase tracking-wider block">Carica Logo Ditta 1</span>
             </div>
           </div>
 
-          <!-- LOGO DESTRO -->
-          <div onclick="document.getElementById('file-logo-right').click()" class="logo-slot w-64 h-24 border-2 border-dashed border-slate-300 hover:border-cyan-500 bg-slate-50/70 rounded-xl flex items-center justify-center cursor-pointer transition relative group overflow-hidden" title="Clicca per caricare il logo di destra">
+          <div onclick="document.getElementById('file-logo-right').click()" class="logo-slot w-60 h-20 border-2 border-dashed border-slate-300 hover:border-cyan-500 bg-slate-50/70 rounded-xl flex items-center justify-center cursor-pointer transition relative group overflow-hidden" title="Clicca per caricare il logo di destra">
             <input type="file" id="file-logo-right" accept="image/*" class="hidden" onchange="caricaLogo(event, 'right')">
             <img id="img-logo-right" src="" alt="Logo Destra" class="hidden max-h-full max-w-full object-contain p-1">
             <div id="placeholder-logo-right" class="logo-placeholder-empty text-center text-slate-400 group-hover:text-cyan-600 p-2">
-              <i class="fa-solid fa-image text-xl mb-1 block"></i>
-              <span class="text-[11px] font-bold uppercase tracking-wider block">Carica Logo Ditta 2</span>
-              <span class="text-[9px] block">(Clicca qui)</span>
+              <i class="fa-solid fa-image text-lg mb-0.5 block"></i>
+              <span class="text-[10px] font-bold uppercase tracking-wider block">Carica Logo Ditta 2</span>
             </div>
           </div>
 
         </div>
 
         <!-- CORPO CENTRALE DEL CARTELLO -->
-        <div id="cartello-body" class="flex-1 flex flex-col justify-center items-center text-center px-4 my-auto">
-          
-          <!-- Intestazione WBS / Codice -->
-          <div id="render-top-text" class="text-3xl font-medium tracking-wide text-black mb-3 hidden"></div>
-
-          <!-- Titolo Principale -->
-          <div id="render-main-text" class="font-normal text-black leading-tight tracking-tight whitespace-pre-line"></div>
-
+        <div id="cartello-body" class="flex-1 flex flex-col justify-center items-center text-center px-4 py-6 my-auto">
+          <div id="render-top-text" class="text-2xl font-medium tracking-wide text-black mb-2 hidden"></div>
+          <div id="render-main-text" class="font-normal text-black leading-tight tracking-tight whitespace-pre-line break-words max-w-full"></div>
         </div>
 
-        <!-- SEZIONE INFERIORE AVVERTENZE / DIVIETI (Visibile solo se compilata) -->
-        <div id="render-bottom-section" class="w-full text-left px-4 pb-2 hidden">
-          <div id="render-warning-header" class="flex items-center gap-3 text-2xl font-extrabold text-black mb-2 hidden">
-            <span class="text-3xl">⚠️</span>
+        <!-- SEZIONE INFERIORE AVVERTENZE / DIVIETI -->
+        <div id="render-bottom-section" class="w-full text-left px-4 pb-1 hidden">
+          <div id="render-warning-header" class="flex items-center gap-3 text-xl font-extrabold text-black mb-1.5 hidden">
+            <span class="text-2xl">⚠️</span>
             <span id="render-warning-title-text"></span>
           </div>
 
           <div id="render-vietato-block" class="hidden">
-            <div class="flex items-center gap-3 text-2xl font-extrabold text-black mb-2">
-              <span class="text-3xl">🚫</span>
+            <div class="flex items-center gap-3 text-xl font-extrabold text-black mb-1.5">
+              <span class="text-2xl">🚫</span>
               <span>È VIETATO:</span>
             </div>
-            <ul id="render-bullet-ul" class="list-disc pl-10 space-y-1.5 text-xl text-black leading-snug"></ul>
+            <ul id="render-bullet-ul" class="list-disc pl-9 space-y-1 text-base text-black leading-snug"></ul>
           </div>
         </div>
 
@@ -247,21 +245,21 @@
       attesa_caratterizzazione: {
         topText: "",
         mainText: "«MATERIALE IN ATTESA DI\nCARATTERIZZAZIONE»",
-        fontSize: 64,
+        fontSize: 44,
         warningTitle: "",
         bullets: ""
       },
       vasca_betoniere: {
         topText: "WBS: TR14",
         mainText: "VASCA LAVAGGIO CANALA\nBETONIERE",
-        fontSize: 68,
+        fontSize: 46,
         warningTitle: "AREA RISERVATA – USO AUTORIZZATO",
         bullets: "Lavare betoniere, pompe o attrezzature **fuori da quest’area.**\n**Scaricare residui di calcestruzzo o acque di lavaggio** nel suolo\n**Introdurre qualsiasi materiale diverso da quello proveniente dal lavaggio delle betoniere e delle attrezzature di cantiere autorizzate.**"
       },
       testo_libero: {
         topText: "",
         mainText: "INSERISCI QUI IL TESTO\nDEL CARTELLO",
-        fontSize: 64,
+        fontSize: 44,
         warningTitle: "",
         bullets: ""
       }
@@ -287,7 +285,6 @@
     }
 
     function formattaGrassetto(testo) {
-      // Converte **testo** in <strong>testo</strong> in sicurezza
       const escaped = testo
         .replace(/&/g, "&amp;")
         .replace(/</g, "&lt;")
@@ -304,7 +301,6 @@
 
       document.getElementById('label-font-size').innerText = fontSize + " px";
 
-      // Top text
       const elTop = document.getElementById('render-top-text');
       if (topText) {
         elTop.innerText = topText;
@@ -313,12 +309,10 @@
         elTop.classList.add('hidden');
       }
 
-      // Main text
       const elMain = document.getElementById('render-main-text');
       elMain.innerText = mainText;
       elMain.style.fontSize = fontSize + "px";
 
-      // Bottom section (Avvertenze & Divieti)
       const elBottom = document.getElementById('render-bottom-section');
       const elWarnHeader = document.getElementById('render-warning-header');
       const elWarnText = document.getElementById('render-warning-title-text');
